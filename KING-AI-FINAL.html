@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👑 KING AI</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#06060c;color:#cdd5f0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+:root{
+  --gold:#FFD700;--gold2:#FFA500;--blue:#4f8ef7;
+  --bg:#06060c;--bg2:#0d0d17;--bg3:#12121f;
+  --border:rgba(255,255,255,0.07);--bg-gold:rgba(255,215,0,0.1);
+  --border-gold:rgba(255,215,0,0.15);--soft:#6b7499;--white:#e8ecff;
+}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(255,215,0,0.2);border-radius:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+@keyframes tdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-5px)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+
+/* ── SCREENS ── */
+.screen{display:none;width:100%;min-height:100vh;align-items:center;justify-content:center}
+.screen.active{display:flex;flex-direction:column}
+#screen-app.active{display:flex}
+
+/* ══ LANDING ══ */
+#screen-landing{text-align:center;padding:40px 20px;position:relative;overflow:hidden}
+.bg-glow{position:absolute;border-radius:50%;pointer-events:none}
+.bg-glow.g1{width:700px;height:700px;top:50%;left:50%;transform:translate(-50%,-60%);background:radial-gradient(ellipse,rgba(255,215,0,0.07),transparent 70%)}
+.bg-glow.g2{width:400px;height:400px;bottom:5%;right:5%;background:radial-gradient(ellipse,rgba(79,142,247,0.05),transparent 70%)}
+.hero-crown{font-size:80px;animation:float 3s ease-in-out infinite;display:inline-block;filter:drop-shadow(0 0 40px rgba(255,215,0,0.6));margin-bottom:14px}
+.hero-title{font-family:Georgia,serif;font-size:clamp(54px,10vw,100px);font-weight:900;background:linear-gradient(135deg,#fff5c0,#FFD700,#ff9500);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:-2px;line-height:1;margin-bottom:14px}
+.hero-sub{color:var(--soft);font-size:17px;max-width:480px;line-height:1.75;margin:0 auto 10px}
+.hero-by{font-family:monospace;font-size:11px;color:rgba(255,215,0,0.4);letter-spacing:3px;margin-bottom:48px}
+.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:64px}
+.btn{padding:14px 36px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;border:none;transition:all .25s;font-family:inherit;letter-spacing:.2px}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;box-shadow:0 0 40px rgba(255,215,0,0.2)}
+.btn-gold:hover{box-shadow:0 0 60px rgba(255,215,0,0.45);transform:translateY(-2px)}
+.btn-outline{background:transparent;border:1px solid rgba(255,215,0,0.3)!important;color:var(--gold)}
+.btn-outline:hover{background:rgba(255,215,0,0.07);transform:translateY(-2px)}
+.feat-row{display:flex;gap:36px;justify-content:center;flex-wrap:wrap}
+.feat{text-align:center;max-width:130px}
+.feat .fi{font-size:34px;margin-bottom:8px}
+.feat h4{color:var(--white);font-size:13px;font-weight:600;margin-bottom:3px}
+.feat p{color:var(--soft);font-size:12px;line-height:1.5}
+
+/* ══ AUTH ══ */
+#screen-login,#screen-register{padding:20px;position:relative;overflow:hidden}
+.auth-card{width:100%;max-width:420px;background:var(--bg2);border:1px solid var(--border-gold);border-radius:20px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,0.7);position:relative;z-index:1;animation:popIn .35s ease}
+.auth-head{padding:30px 34px 22px;border-bottom:1px solid rgba(255,215,0,0.08);text-align:center}
+.auth-head .ic{font-size:44px;margin-bottom:8px}
+.auth-head h2{font-family:Georgia,serif;font-size:23px;color:var(--white);letter-spacing:-.3px;margin-bottom:5px}
+.auth-head p{color:var(--soft);font-size:13px}
+.auth-body{padding:26px 34px 34px}
+.fld{margin-bottom:16px}
+.fld label{display:block;font-size:11px;color:var(--soft);font-family:monospace;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px}
+.fld-wr{position:relative}
+.fld input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--white);font-size:14px;outline:none;transition:border-color .25s,box-shadow .25s;font-family:inherit}
+.fld input:focus{border-color:rgba(255,215,0,0.35);box-shadow:0 0 0 3px rgba(255,215,0,0.06)}
+.fld input::placeholder{color:#2e3150}
+.eye{position:absolute;right:13px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--soft);cursor:pointer;display:flex;align-items:center;padding:2px}
+.err-box{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px 14px;color:#fca5a5;font-size:13px;margin-bottom:14px;display:none}
+.auth-submit{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:10px;color:#000;font-weight:800;font-size:15px;cursor:pointer;transition:all .25s;font-family:inherit}
+.auth-submit:hover{box-shadow:0 0 40px rgba(255,215,0,0.3);transform:translateY(-1px)}
+.auth-submit:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.auth-foot{text-align:center;margin-top:18px;font-size:13px;color:var(--soft)}
+.auth-foot a{color:var(--gold);cursor:pointer;font-weight:600}
+.auth-back{text-align:center;margin-top:9px}
+.auth-back a{color:var(--soft);font-size:12px;cursor:pointer}
+
+/* ══ APP ══ */
+#screen-app{flex-direction:column}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:rgba(6,6,12,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border-gold);position:sticky;top:0;z-index:100;flex-shrink:0;gap:12px}
+.t-logo{display:flex;align-items:center;gap:9px;cursor:pointer;flex-shrink:0}
+.t-logo .cr{font-size:20px;filter:drop-shadow(0 0 8px rgba(255,215,0,0.6));display:inline-block;transition:transform .1s}
+.t-logo span{font-family:Georgia,serif;font-weight:900;font-size:16px;background:linear-gradient(135deg,#fff5c0,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:1px}
+.tabs{display:flex;gap:3px;background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:3px}
+.tab{display:flex;align-items:center;gap:6px;padding:7px 16px;border-radius:8px;border:none;background:transparent;color:var(--soft);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap;font-family:inherit}
+.tab.on{background:linear-gradient(135deg,rgba(255,215,0,0.13),rgba(255,165,0,0.07));color:var(--gold);font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,215,0,0.18)}
+.t-user{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.u-av{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#000;font-size:13px;flex-shrink:0}
+.u-nm{color:var(--white);font-size:13px;font-weight:600}
+.lg-btn{background:none;border:1px solid var(--border);border-radius:7px;padding:6px 11px;color:var(--soft);cursor:pointer;font-size:12px;font-family:inherit;transition:all .2s;display:flex;align-items:center;gap:5px}
+.lg-btn:hover{color:var(--white);border-color:rgba(255,255,255,0.15)}
+.content{flex:1;overflow:hidden}
+.panel{display:none;flex-direction:column}
+.panel.on{display:flex}
+
+/* ══ CHAT ══ */
+#p-chat{height:calc(100vh - 56px);max-width:800px;width:100%;margin:0 auto;padding:18px 18px 0}
+.mods{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;flex-shrink:0}
+.mod{padding:6px 16px;border-radius:100px;border:1px solid var(--border);background:transparent;color:var(--soft);font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;font-family:inherit}
+.mod.on{font-weight:600}
+.msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding-bottom:14px}
+.mrow{display:flex;gap:9px;align-items:flex-end;animation:fadeUp .25s ease}
+.mrow.u{flex-direction:row-reverse}
+.av{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.av.a{background:linear-gradient(135deg,var(--gold),var(--gold2))}
+.av.u{background:var(--bg3);border:1px solid var(--border)}
+.bub{padding:11px 15px;border-radius:12px;font-size:14px;line-height:1.65;max-width:78%;word-break:break-word}
+.bub.a{background:var(--bg3);border:1px solid var(--border);color:var(--white);border-bottom-left-radius:3px}
+.bub.u{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#000;font-weight:500;border-bottom-right-radius:3px}
+.bub.e{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);color:#fca5a5}
+.typ{display:flex;gap:5px;align-items:center;padding:12px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;border-bottom-left-radius:3px}
+.td{width:5px;height:5px;border-radius:50%;background:var(--soft);animation:tdot 1.4s ease-in-out infinite}
+.td:nth-child(2){animation-delay:.15s}.td:nth-child(3){animation-delay:.3s}
+.cin{display:flex;gap:0;padding:12px 0 18px;flex-shrink:0}
+.cin input{flex:1;background:var(--bg2);border:1px solid var(--border-gold);border-right:none;border-radius:11px 0 0 11px;padding:13px 16px;color:var(--white);font-size:14px;outline:none;transition:border-color .2s;font-family:inherit}
+.cin input:focus{border-color:rgba(255,215,0,0.35)}
+.cin input::placeholder{color:#2e3150}
+.sbtn{padding:13px 20px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:0 11px 11px 0;color:#000;font-weight:700;font-size:13px;cursor:pointer;transition:all .2s;font-family:inherit;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sbtn:hover{filter:brightness(1.08);box-shadow:0 4px 20px rgba(255,215,0,0.25)}
+.sbtn:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none}
+
+/* ══ IMAGE ══ */
+#p-img{height:calc(100vh - 56px);max-width:880px;width:100%;margin:0 auto;padding:24px 18px;overflow-y:auto}
+.ptitle{font-family:Georgia,serif;font-size:24px;color:var(--white);margin-bottom:5px;letter-spacing:-.3px}
+.psub{color:var(--soft);font-size:13px;margin-bottom:22px}
+.pbar{display:flex;gap:0;margin-bottom:24px}
+.pbar input{flex:1;background:var(--bg2);border:1px solid var(--border-gold);border-right:none;border-radius:11px 0 0 11px;padding:13px 16px;color:var(--white);font-size:14px;outline:none;font-family:inherit;transition:border-color .2s}
+.pbar input:focus{border-color:rgba(255,215,0,0.35)}
+.pbar input::placeholder{color:#2e3150}
+.gbtn{padding:13px 20px;background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:0 11px 11px 0;color:#000;font-weight:700;font-size:13px;cursor:pointer;transition:all .2s;font-family:inherit;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.gbtn:hover{filter:brightness(1.08);box-shadow:0 4px 20px rgba(255,215,0,0.25)}
+.gbtn:disabled{opacity:.4;cursor:not-allowed;filter:none;box-shadow:none}
+.empty-state{border:1px dashed rgba(255,215,0,0.12);border-radius:14px;padding:50px 20px;text-align:center;color:var(--soft)}
+.empty-state .ei{font-size:44px;margin-bottom:10px}
+.empty-state small{font-size:11px;color:rgba(107,116,153,0.5);font-family:monospace;margin-top:4px;display:block}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.icard{background:var(--bg2);border:1px solid var(--border);border-radius:13px;overflow:hidden;transition:transform .2s,border-color .2s}
+.icard:hover{transform:translateY(-4px);border-color:rgba(255,215,0,0.2)}
+.icard-img{height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:var(--bg3);position:relative}
+.icard-img img{width:100%;height:100%;object-fit:cover;display:block}
+.icard-img .sp{width:32px;height:32px;border:3px solid rgba(255,215,0,0.15);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite}
+.icard-ft{padding:10px 12px}
+.icard-ft .pr{color:var(--soft);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:5px}
+.icard-ft a{color:var(--gold);font-size:12px;font-weight:600;text-decoration:none}
+.icard-ft a:hover{text-decoration:underline}
+
+/* ══ VIDEO ══ */
+#p-vid{height:calc(100vh - 56px);max-width:840px;width:100%;margin:0 auto;padding:24px 18px;overflow-y:auto}
+.vform{background:var(--bg2);border:1px solid var(--border-gold);border-radius:15px;padding:26px;margin-bottom:20px}
+.vform label{display:block;font-size:11px;color:var(--soft);font-family:monospace;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.vform textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px 15px;color:var(--white);font-size:14px;outline:none;resize:vertical;font-family:inherit;min-height:100px;transition:border-color .2s}
+.vform textarea:focus{border-color:rgba(255,215,0,0.3)}
+.vform textarea::placeholder{color:#2e3150}
+.strow{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0 20px}
+.stbtn{padding:6px 14px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--soft);font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit}
+.stbtn.on{border-color:rgba(79,142,247,0.4);background:rgba(79,142,247,0.08);color:var(--blue)}
+.kbtn{display:inline-flex;align-items:center;gap:7px;padding:12px 26px;background:linear-gradient(135deg,#4f8ef7,#2d6ef0);border:none;border-radius:10px;color:#fff;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;box-shadow:0 0 30px rgba(79,142,247,0.15);transition:all .25s;font-family:inherit}
+.kbtn:hover{box-shadow:0 0 50px rgba(79,142,247,0.35);transform:translateY(-2px)}
+.tips{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:22px}
+.tips h3{color:var(--white);font-family:Georgia,serif;font-size:16px;margin-bottom:14px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tc{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:13px}
+.tc .ti{font-size:18px;margin-bottom:5px}
+.tc h4{color:var(--white);font-size:12px;font-weight:600;margin-bottom:3px}
+.tc p{color:var(--soft);font-size:11px;line-height:1.5;font-family:monospace}
+
+@media(max-width:640px){
+  .tab span{display:none}
+  .u-nm{display:none}
+  .topbar{padding:0 12px;gap:8px}
+  #p-chat,#p-img,#p-vid{padding-left:12px;padding-right:12px}
+  .auth-head,.auth-body{padding-left:20px;padding-right:20px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════ LANDING ══════════════════════════ -->
+<div id="screen-landing" class="screen active">
+  <div class="bg-glow g1"></div>
+  <div class="bg-glow g2"></div>
+  <div style="position:relative;z-index:1">
+    <div class="hero-crown">👑</div>
+    <h1 class="hero-title">KING AI</h1>
+    <p class="hero-sub">Chat · Rasm yaratish · Video generatsiya</p>
+    <p class="hero-by">SERIK JIENBAEV &middot; 2026</p>
+    <div class="hero-btns">
+      <button class="btn btn-gold" onclick="go('register')">Ro'yxatdan o'tish</button>
+      <button class="btn btn-outline" onclick="go('login')">Kirish</button>
+    </div>
+    <div class="feat-row">
+      <div class="feat"><div class="fi">👑</div><h4>King AI Chat</h4><p>Chuqur aqlli suhbat</p></div>
+      <div class="feat"><div class="fi">🖼️</div><h4>Rasm Yaratish</h4><p>HD rasm generatsiya</p></div>
+      <div class="feat"><div class="fi">🎬</div><h4>Kling Video</h4><p>Professional video</p></div>
+      <div class="feat"><div class="fi">🍌</div><h4>Nano Banana</h4><p>Ultra tez model</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ REGISTER ══════════════════════════ -->
+<div id="screen-register" class="screen">
+  <div class="bg-glow g1"></div>
+  <div class="auth-card">
+    <div class="auth-head"><div class="ic">👑</div><h2>Akkaunt yaratish</h2><p>King AI platformasiga xush kelibsiz</p></div>
+    <div class="auth-body">
+      <div class="fld"><label>Ism</label><input type="text" id="rn" placeholder="To'liq ismingiz" autocomplete="name"></div>
+      <div class="fld"><label>Email</label><input type="email" id="re" placeholder="email@example.com" autocomplete="email"></div>
+      <div class="fld"><label>Parol</label><div class="fld-wr">
+        <input type="password" id="rp" placeholder="Kamida 6 ta belgi" autocomplete="new-password" onkeydown="if(event.key==='Enter')reg()">
+        <button class="eye" onclick="tgPass('rp',this)" type="button">👁</button>
+      </div></div>
+      <div class="err-box" id="r-err"></div>
+      <button class="auth-submit" id="r-btn" onclick="reg()">Akkaunt yaratish</button>
+      <div class="auth-foot">Akkauntingiz bormi? <a onclick="go('login')">Kirish</a></div>
+      <div class="auth-back"><a onclick="go('landing')">← Bosh sahifa</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ LOGIN ══════════════════════════ -->
+<div id="screen-login" class="screen">
+  <div class="bg-glow g1"></div>
+  <div class="auth-card">
+    <div class="auth-head"><div class="ic">👑</div><h2>Kirish</h2><p>Qaytib kelishingiz bilan!</p></div>
+    <div class="auth-body">
+      <div class="fld"><label>Email</label><input type="email" id="le" placeholder="email@example.com" autocomplete="email"></div>
+      <div class="fld"><label>Parol</label><div class="fld-wr">
+        <input type="password" id="lp" placeholder="Parolingiz" autocomplete="current-password" onkeydown="if(event.key==='Enter')lgn()">
+        <button class="eye" onclick="tgPass('lp',this)" type="button">👁</button>
+      </div></div>
+      <div class="err-box" id="l-err"></div>
+      <button class="auth-submit" id="l-btn" onclick="lgn()">Kirish</button>
+      <div class="auth-foot">Akkauntingiz yo'qmi? <a onclick="go('register')">Ro'yxatdan o'tish</a></div>
+      <div class="auth-back"><a onclick="go('landing')">← Bosh sahifa</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════ APP ══════════════════════════ -->
+<div id="screen-app" class="screen">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="t-logo" onclick="showTab('chat')">
+      <span class="cr" id="cr">👑</span>
+      <span>KING AI</span>
+    </div>
+    <div class="tabs">
+      <button class="tab on" id="tab-chat" onclick="showTab('chat')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chat</span>
+      </button>
+      <button class="tab" id="tab-img" onclick="showTab('img')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Rasm</span>
+      </button>
+      <button class="tab" id="tab-vid" onclick="showTab('vid')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        <span>Video</span>
+      </button>
+    </div>
+    <div class="t-user">
+      <div class="u-av" id="u-av">K</div>
+      <div class="u-nm" id="u-nm">King</div>
+      <button class="lg-btn" onclick="logout()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Chiqish
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- CHAT -->
+    <div id="p-chat" class="panel on">
+      <div class="mods">
+        <button class="mod on" id="m-king" onclick="setMod('king')" style="border-color:rgba(255,215,0,0.4);background:rgba(255,215,0,0.07);color:#FFD700">👑 King AI</button>
+        <button class="mod" id="m-kling" onclick="setMod('kling')">🎬 Kling</button>
+        <button class="mod" id="m-nano" onclick="setMod('nano')">🍌 Nano Banana</button>
+      </div>
+      <div class="msgs" id="msgs"></div>
+      <div class="cin">
+        <input type="text" id="ci" placeholder="Savolingizni yozing..." onkeydown="if(event.key==='Enter')send()">
+        <button class="sbtn" id="sb" onclick="send()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Yuborish
+        </button>
+      </div>
+    </div>
+
+    <!-- IMAGE -->
+    <div id="p-img" class="panel">
+      <h2 class="ptitle">🖼️ Rasm Generatsiya</h2>
+      <p class="psub">Pollinations AI — bepul, hech qanday kalit kerak emas</p>
+      <div class="pbar">
+        <input type="text" id="ii" placeholder="Rasm tavsifi... (masalan: neon shahar, kech payt, 4K)" onkeydown="if(event.key==='Enter')genImg()">
+        <button class="gbtn" id="ib" onclick="genImg()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Yaratish
+        </button>
+      </div>
+      <div id="i-empty" class="empty-state">
+        <div class="ei">🖼️</div>
+        <p>Rasm tasvirini kiriting va yarating</p>
+        <small>Misol: "futuristic golden city, cinematic, ultra HD"</small>
+      </div>
+      <div id="i-grid" class="igrid"></div>
+    </div>
+
+    <!-- VIDEO -->
+    <div id="p-vid" class="panel">
+      <h2 class="ptitle">🎬 Video Generatsiya</h2>
+      <p class="psub">Kling AI — professional video yaratish platformasi</p>
+      <div class="vform">
+        <label>Video tavsifi</label>
+        <textarea id="vi" placeholder="Video sahnasini yozing... (masalan: tog' cho'qqisida quyosh botishi, slow motion, 4K)" oninput="updKling()"></textarea>
+        <label style="margin-top:16px">Uslub tanlang</label>
+        <div class="strow">
+          <button class="stbtn on" onclick="setSt(this,'cinematic')">🎥 Cinematic</button>
+          <button class="stbtn" onclick="setSt(this,'anime')">🌸 Anime</button>
+          <button class="stbtn" onclick="setSt(this,'realistic')">📷 Realistic</button>
+          <button class="stbtn" onclick="setSt(this,'3d animation')">✨ 3D Animation</button>
+          <button class="stbtn" onclick="setSt(this,'documentary')">🎞️ Documentary</button>
+        </div>
+        <a id="kl" href="https://klingai.com" target="_blank" class="kbtn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          Kling AI'da Video Yaratish →
+        </a>
+      </div>
+      <div class="tips">
+        <h3>💡 Yaxshi prompt sirlari</h3>
+        <div class="tgrid">
+          <div class="tc"><div class="ti">🎥</div><h4>Kamera</h4><p>slow zoom, dolly shot, drone view, tracking shot</p></div>
+          <div class="tc"><div class="ti">🌅</div><h4>Yorug'lik</h4><p>golden hour, neon lights, soft lighting, dramatic shadows</p></div>
+          <div class="tc"><div class="ti">✨</div><h4>Sifat</h4><p>4K, ultra HD, cinematic, photorealistic</p></div>
+          <div class="tc"><div class="ti">🎭</div><h4>Kayfiyat</h4><p>epic, peaceful, mysterious, energetic</p></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ══ DATA ══
+const USERS={};
+let ME=null,HIST=[],MOD='king',VSTYLE='cinematic',BUSY=false;
+
+const MODS={
+  king:{label:'👑 King AI',emoji:'👑',color:'#FFD700',bg:'rgba(255,215,0,0.07)',bc:'rgba(255,215,0,0.4)',
+    sys:"Sen King AI 👑 — Serik Jienbaev tomonidan 2026 yilda yaratilgan aqlli yordamchisan. O'zbek tilida, professional, chuqur va foydali javob ber. Javob oxirida 👑 qo'y."},
+  kling:{label:'🎬 Kling AI',emoji:'🎬',color:'#4f8ef7',bg:'rgba(79,142,247,0.07)',bc:'rgba(79,142,247,0.4)',
+    sys:"Sen Kling AI 🎬 — video va vizual kontent mutaxassisisan. Video g'oya, sahna, prompt bo'yicha maslahat ber. O'zbek tilida javob ber. Oxirida 🎬 qo'y."},
+  nano:{label:'🍌 Nano Banana',emoji:'🍌',color:'#FAEF5D',bg:'rgba(250,239,93,0.07)',bc:'rgba(250,239,93,0.4)',
+    sys:"Sen Nano Banana 🍌 — ultra tez, qisqa, quvnoq yordamchisan. Juda ixcham javob ber. Oxirida 🍌 qo'y."}
+};
+
+// ══ NAV ══
+function go(s){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  document.getElementById('r-err')&&(document.getElementById('r-err').style.display='none');
+  document.getElementById('l-err')&&(document.getElementById('l-err').style.display='none');
+}
+
+// ══ AUTH ══
+function tgPass(id,btn){
+  const el=document.getElementById(id);
+  el.type=el.type==='password'?'text':'password';
+  btn.textContent=el.type==='text'?'🙈':'👁';
+}
+function showErr(id,msg){const el=document.getElementById(id);el.textContent='⚠️ '+msg;el.style.display='block'}
+
+function reg(){
+  const n=document.getElementById('rn').value.trim();
+  const e=document.getElementById('re').value.trim();
+  const p=document.getElementById('rp').value;
+  const btn=document.getElementById('r-btn');
+  if(!n)return showErr('r-err','Ism kiriting');
+  if(!e)return showErr('r-err','Email kiriting');
+  if(!/\S+@\S+\.\S+/.test(e))return showErr('r-err','Email noto\'g\'ri');
+  if(!p||p.length<6)return showErr('r-err','Parol kamida 6 ta belgi');
+  if(USERS[e])return showErr('r-err','Bu email allaqachon ro\'yxatdan o\'tgan');
+  btn.disabled=true;btn.textContent='⏳ Yuklanmoqda...';
+  setTimeout(()=>{
+    USERS[e]={name:n,email:e,pass:p};
+    enterApp(USERS[e]);
+    btn.disabled=false;btn.textContent='Akkaunt yaratish';
+  },600);
+}
+
+function lgn(){
+  const e=document.getElementById('le').value.trim();
+  const p=document.getElementById('lp').value;
+  const btn=document.getElementById('l-btn');
+  if(!e)return showErr('l-err','Email kiriting');
+  if(!p)return showErr('l-err','Parol kiriting');
+  btn.disabled=true;btn.textContent='⏳ Yuklanmoqda...';
+  setTimeout(()=>{
+    const u=USERS[e];
+    if(!u||u.pass!==p){showErr('l-err','Email yoki parol noto\'g\'ri');btn.disabled=false;btn.textContent='Kirish';return;}
+    enterApp(u);
+    btn.disabled=false;btn.textContent='Kirish';
+  },600);
+}
+
+function enterApp(u){
+  ME=u;
+  document.getElementById('u-av').textContent=u.name[0].toUpperCase();
+  document.getElementById('u-nm').textContent=u.name;
+  HIST=[];
+  document.getElementById('msgs').innerHTML='';
+  go('app');
+  showTab('chat');
+  setTimeout(()=>addMsg('ai',`Xush kelibsiz, ${u.name}! 👑 King AI platformasiga xush kelibsiz.\n\nChat — AI bilan suhbat\nRasm — HD rasm yaratish\nVideo — Kling AI orqali video`),300);
+}
+
+function logout(){
+  ME=null;HIST=[];
+  document.getElementById('msgs').innerHTML='';
+  document.getElementById('i-grid').innerHTML='';
+  document.getElementById('i-empty').style.display='block';
+  go('landing');
+}
+
+// ══ TABS ══
+function showTab(t){
+  ['chat','img','vid'].forEach(x=>{
+    document.getElementById('tab-'+x).classList.toggle('on',x===t);
+    document.getElementById('p-'+x).classList.toggle('on',x===t);
+  });
+}
+
+// ══ CHAT ══
+function setMod(m){
+  MOD=m;HIST=[];
+  document.querySelectorAll('.mod').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.mod').forEach(b=>{b.style.borderColor='';b.style.background='';b.style.color='';});
+  const mb=document.getElementById('m-'+m);
+  mb.classList.add('on');
+  mb.style.borderColor=MODS[m].bc;
+  mb.style.background=MODS[m].bg;
+  mb.style.color=MODS[m].color;
+  document.getElementById('msgs').innerHTML='';
+  addMsg('ai',`${MODS[m].label} rejimiga o'tdingiz. Qanday yordam bera olaman?`);
+}
+
+function addMsg(type,text){
+  const box=document.getElementById('msgs');
+  const md=MODS[MOD];
+  const row=document.createElement('div');
+  if(type==='user'){
+    row.className='mrow u';
+    row.innerHTML=`<div class="av u">👤</div><div class="bub u">${esc(text)}</div>`;
+  } else if(type==='err'){
+    row.className='mrow';
+    row.innerHTML=`<div class="av a">${md.emoji}</div><div class="bub e">⚠️ ${esc(text)}</div>`;
+  } else {
+    row.className='mrow';
+    row.innerHTML=`<div class="av a">${md.emoji}</div><div class="bub a">${esc(text)}</div>`;
+  }
+  box.appendChild(row);
+  box.scrollTop=box.scrollHeight;
+}
+
+let typRow=null;
+function showTyp(){
+  const box=document.getElementById('msgs');
+  typRow=document.createElement('div');
+  typRow.className='mrow';
+  typRow.id='typ';
+  typRow.innerHTML=`<div class="av a">${MODS[MOD].emoji}</div><div class="typ"><div class="td"></div><div class="td"></div><div class="td"></div></div>`;
+  box.appendChild(typRow);
+  box.scrollTop=box.scrollHeight;
+}
+function hideTyp(){document.getElementById('typ')?.remove();}
+
+// Pollinations AI chat (free, no CORS)
+async function send(){
+  const inp=document.getElementById('ci');
+  const txt=inp.value.trim();
+  if(!txt||BUSY)return;
+  inp.value='';
+  addMsg('user',txt);
+  HIST.push({role:'user',content:txt});
+  BUSY=true;
+  document.getElementById('sb').disabled=true;
+  showTyp();
+
+  try {
+    // Build conversation string for Pollinations text API
+    const sys=MODS[MOD].sys;
+    const conv=HIST.map(h=>`${h.role==='user'?'Foydalanuvchi':'Siz'}: ${h.content}`).join('\n');
+    const fullPrompt=`${sys}\n\nSuhbat:\n${conv}\n\nJavobingiz:`;
+
+    const url='https://text.pollinations.ai/'+encodeURIComponent(fullPrompt)+'?model=openai&seed='+Math.floor(Math.random()*9999);
+    const res=await fetch(url);
+    if(!res.ok)throw new Error('Xato: '+res.status);
+    const reply=await res.text();
+    HIST.push({role:'assistant',content:reply});
+    hideTyp();
+    addMsg('ai',reply.trim());
+  } catch(e){
+    HIST.pop();
+    hideTyp();
+    addMsg('err',e.message||'Ulanishda xato. Internet aloqasini tekshiring.');
+  }
+  BUSY=false;
+  document.getElementById('sb').disabled=false;
+  inp.focus();
+}
+
+// ══ IMAGE ══
+function genImg(){
+  const inp=document.getElementById('ii');
+  const btn=document.getElementById('ib');
+  const prompt=inp.value.trim();
+  if(!prompt||btn.disabled)return;
+  inp.value='';
+  btn.disabled=true;btn.textContent='⏳ Yaratilmoqda...';
+  document.getElementById('i-empty').style.display='none';
+
+  const grid=document.getElementById('i-grid');
+  const seed=Math.floor(Math.random()*99999);
+  const url=`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt+', ultra HD, masterpiece, sharp, detailed')}?width=768&height=512&seed=${seed}&nologo=true`;
+
+  const card=document.createElement('div');
+  card.className='icard';
+  card.innerHTML=`<div class="icard-img"><div class="sp"></div></div><div class="icard-ft"><div class="pr">${esc(prompt)}</div></div>`;
+  grid.insertBefore(card,grid.firstChild);
+
+  const img=new Image();
+  img.onload=()=>{
+    card.querySelector('.icard-img').innerHTML='';
+    img.style.cssText='width:100%;height:100%;object-fit:cover;display:block;';
+    card.querySelector('.icard-img').appendChild(img);
+    card.querySelector('.icard-ft').innerHTML=`<div class="pr">${esc(prompt)}</div><a href="${url}" target="_blank">⬇️ Ko'rish / Yuklab olish</a>`;
+    btn.disabled=false;
+    btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Yaratish';
+  };
+  img.onerror=()=>{
+    card.querySelector('.icard-img').innerHTML='<div style="color:#fca5a5;font-size:12px;padding:16px;text-align:center">⚠️ Xato. Qayta urinib ko\'ring.</div>';
+    btn.disabled=false;
+    btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Yaratish';
+  };
+  img.src=url;
+}
+
+// ══ VIDEO ══
+function setSt(btn,st){
+  document.querySelectorAll('.stbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');VSTYLE=st;updKling();
+}
+function updKling(){
+  const p=document.getElementById('vi').value.trim();
+  const full=p?`${p}, ${VSTYLE} style, 4K`:VSTYLE;
+  document.getElementById('kl').href='https://klingai.com/text-to-video?prompt='+encodeURIComponent(full);
+}
+
+// ══ UTILS ══
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
+
+// Crown animation
+let tk=0;
+setInterval(()=>{
+  tk++;
+  const el=document.getElementById('cr');
+  if(el)el.style.transform=`rotate(${Math.sin(tk*.05)*5}deg)`;
+},60);
+</script>
+</body>
+</html>
