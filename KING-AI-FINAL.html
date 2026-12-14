@@ -592,7 +592,7 @@ function openSettings(){hydrate($('modal'));$('modal').style.display='flex'}
 function closeSettings(){$('modal').style.display='none'}
 function clearChats(){if(!confirm("Barcha suhbatlar o'chirilsinmi?"))return;CHATS=[];saveChats();closeSettings();newChat(false);toast("Suhbatlar o'chirildi")}
 
-// ── AI backend: xavfsiz server-side API (/api/chat) ──
+// ── AI backend (Pollinations, kalitsiz, bepul) ──
 // Oddiy matn uchun text.pollinations.ai ning kalitsiz GET-so'rovi ishlatiladi
 // (bu endi ham ochiq va bepul); rasm tahlili (skaner) uchun esa /openai
 // ko'p-modalli POST yo'li sinaladi. Bepul xizmat vaqti-vaqti bilan band
@@ -711,29 +711,86 @@ async function askOnce(model,system,messages,signal){
 }
 // Modellarni birma-bir, so'rovlar orasida tanaffus bilan sinaydi (limitni urib qoldirmaslik uchun)
 // Matn so'rovi: avval oqim (stream) bilan — birinchi so'z bir zumda chiqadi; bo'lmasa oddiy yo'l
-async function callKingBackend({system,messages,signal,onDelta}){
-  const tm=withTimeout(signal,75000);
-  let res;
-  try{
-    res=await fetch('/api/chat',{method:'POST',signal:tm.signal,headers:{'content-type':'application/json'},body:JSON.stringify({system:system||'',messages:messages||[]})});
-  }catch(e){
-    tm.done();
-    if(signal&&signal.aborted)throw abortErr();
-    throw new Error("AI serveriga ulanib bo'lmadi. Sayt Vercel'da backend bilan joylanganini tekshiring.");
-  }
-  tm.done();
-  let data={};try{data=await res.json()}catch{}
-  if(!res.ok)throw new Error(data.error||('AI server xatosi ('+res.status+')'));
-  const answer=String(data.answer||'').trim();
-  if(!answer)throw new Error("AI bo'sh javob qaytardi");
-  if(onDelta)onDelta(answer);
-  return answer;
-}
 async function askStream({system,messages,signal,onDelta}){
-  return callKingBackend({system,messages,signal,onDelta});
+  const body={model:TEXT_MODELS[0],seed:Math.floor(Math.random()*999999),private:true,stream:true,
+    messages:[...(system?[{role:'system',content:system}]:[]),...messages]};
+  let lastErr=null;
+  const hosts=['https://text.pollinations.ai/openai','https://gen.pollinations.ai/v1/chat/completions'];
+  const contentText=v=>Array.isArray(v)?v.map(x=>typeof x==='string'?x:(x&&x.text)||'').join(''):String(v||'');
+  const readDelta=j=>{
+    const c=j&&j.choices&&j.choices[0];
+    return c?contentText((c.delta&&c.delta.content)!==undefined?c.delta.content:(c.message&&c.message.content)):'';
+  };
+  for(const host of hosts){
+    if(signal&&signal.aborted)throw abortErr();
+    const ac=new AbortController();
+    let firstByte=setTimeout(()=>ac.abort(),12000),overall=setTimeout(()=>ac.abort(),90000);
+    const onAbort=()=>ac.abort();
+    if(signal)signal.addEventListener('abort',onAbort,{once:true});
+    let reader=null;
+    const cleanup=()=>{
+      clearTimeout(firstByte);clearTimeout(overall);
+      if(signal)signal.removeEventListener('abort',onAbort);
+    };
+    try{
+      const res=await fetch(host,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','accept':'text/event-stream, application/json'},body:JSON.stringify(body)});
+      if(!res.ok){let detail='';try{detail=(await res.text()).slice(0,180)}catch{};const er=new Error('Server xatosi ('+res.status+')'+(detail?': '+detail:''));er.status=res.status;throw er}
+      const ct=res.headers.get('content-type')||'';
+      if(!res.body||ct.includes('application/json')){
+        clearTimeout(firstByte);
+        const j=await res.json(),t=readDelta(j).trim();
+        cleanup();
+        if(!t)throw new Error("Bo'sh javob qaytdi");
+        onDelta(t);return t;
+      }
+      reader=res.body.getReader();
+      const dec=new TextDecoder();let buf='',full='';
+      const consume=line=>{
+        const m=/^data:\s*(.*)$/.exec(line.trim());
+        if(!m||!m[1]||m[1]==='[DONE]')return;
+        try{const d=readDelta(JSON.parse(m[1]));if(d){full+=d;onDelta(full)}}catch{}
+      };
+      for(;;){
+        const part=await reader.read();
+        if(firstByte){clearTimeout(firstByte);firstByte=null}
+        if(part.done)break;
+        buf+=dec.decode(part.value,{stream:true});
+        const lines=buf.split(/\r?\n/);buf=lines.pop()||'';
+        for(const line of lines)consume(line);
+      }
+      buf+=dec.decode();
+      if(buf.trim())consume(buf);
+      cleanup();
+      if(!full.trim())throw new Error("Bo'sh javob qaytdi");
+      return full.trim();
+    }catch(e){
+      cleanup();
+      if(reader){try{await reader.cancel()}catch{}}
+      if(signal&&signal.aborted)throw abortErr();
+      lastErr=e;
+    }
+  }
+  throw lastErr||new Error('Oqim ishlamadi');
 }
 async function askFree({system,messages,model,vision,signal}){
-  return callKingBackend({system,messages,signal});
+  return askKeyless({system,messages,model,vision,signal});
+}
+async function askKeyless({system,messages,model,vision,signal}){
+  const chain=model?[model]:(vision?VISION_MODELS:TEXT_MODELS);
+  let lastErr;
+  for(const m of chain){
+    if(signal&&signal.aborted){const e=new Error('to\'xtatildi');e.name='AbortError';throw e}
+    try{return await askOnce(m,system,messages,signal)}
+    catch(e){
+      if(e.name==='AbortError')throw e;
+      lastErr=e;
+    }
+  }
+  const det=lastErr&&lastErr.message?' ['+String(lastErr.message).replace(/\s+/g,' ').slice(0,110)+']':'';
+  const tip='';
+  if(lastErr&&[401,402,403].includes(lastErr.status))throw new Error("Bepul server hozir ruxsat bermadi."+det+tip);
+  if(lastErr&&lastErr.status===429)throw new Error("Bepul server band (limit). 15–20 soniya kutib, «Qayta» ni bosing."+det+tip);
+  throw new Error("Bepul serverga ulanib bo'lmadi."+det+tip);
 }
 // matnni "yozilayotgandek" ko'rsatish (haqiqiy oqim bo'lmasa ham tabiiy ko'rinadi)
 async function revealText(full,onDelta,signal){
@@ -918,7 +975,13 @@ async function send(text){
   const paint=t=>{am.text=kkFix(t);if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const el=prose(),th=$('thread');if(!el){renderChat();return}const near=th.scrollHeight-th.scrollTop-th.clientHeight<140;el.innerHTML=md(am.text)+'<span class="caret"></span>';if(near)th.scrollTop=th.scrollHeight})};
   try{
     if(it){await runMedia(it,am,ABORT.signal);if(ABORT&&ABORT.signal.aborted)throw abortErr()}else if(quick){am.text=quick}else{
-      let full=await askStream({system:sysPrompt(),messages:histForApi(),signal:ABORT.signal,onDelta:paint});
+      let full='';
+      try{full=await askStream({system:sysPrompt(),messages:histForApi(),signal:ABORT.signal,onDelta:paint})}
+      catch(e){if(e.name==='AbortError')throw e;full='';am.text='';paint('')}
+      if(!full){
+        full=await askFree({system:sysPrompt(),messages:histForApi(),signal:ABORT.signal});
+        await revealText(full,paint,ABORT.signal);
+      }
       full=kkFix(full);
       if(!ABORT.signal.aborted)am.text=full;
     }
@@ -934,8 +997,7 @@ async function send(text){
 async function regen(){
   if(BUSY)return;
   while(CUR.msgs.length&&CUR.msgs[CUR.msgs.length-1].role==='assistant')CUR.msgs.pop();
-  const u=CUR.msgs.pop();if(!u)return renderChat();
-  PEND_IMG=u.img||null;renderPend();await send(u.text||'');
+  const u=CUR.msgs.pop();if(!u)return renderChat();  PEND_IMG=u.img||null;renderPend();await send(u.text||'');
 }
 // input
 function autosize(){const t=$('ci');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,200)+'px'}
@@ -954,7 +1016,8 @@ chipGroup('g-model');chipGroup('g-size');chipGroup('g-count');chipGroup('g-style
 chipGroup('s-mode',v=>$('qbar').style.display=v==='custom'?'flex':'none');
 chipGroup('v-style');chipGroup('v-n');chipGroup('v-sec');chipGroup('v-ar');chipGroup('v-eng');
 
-// ── Haqiqiy API: Nano Banana (Google Gemini) va Kling AI ──const kGem=()=>'';
+// ── Haqiqiy API: Nano Banana (Google Gemini) va Kling AI ──
+const kGem=()=>'';
 const kKA=()=>'';
 const kKS=()=>'';
 function saveKeys(){}
@@ -1933,8 +1996,7 @@ function fileFmt(t){
   if(/html|sahifa fayl|sayt fayl/i.test(t))return'html';
   if(/markdown|\.md\b/i.test(t))return'md';
   if(/python|\.py\b|пайтон|питон/i.test(t))return'py';
-  if(/javascript|\.js\b/i.test(t))return'js';
-  if(/txt|matn|текст/i.test(t))return'txt';
+  if(/javascript|\.js\b/i.test(t))return'js';  if(/txt|matn|текст/i.test(t))return'txt';
   return'doc';
 }
 function detectFile(t){
@@ -1953,7 +2015,8 @@ const FILE_FMT={
   json:{sys:"Output ONLY valid JSON.",mime:'application/json'},
   html:{sys:"Output ONE complete, self-contained HTML file with inline CSS and JS.",mime:'text/html'},
   md:{sys:"Output a well structured Markdown document.",mime:'text/markdown'},
-  txt:{sys:"Output plain text only, without any Markdown symbols.",mime:'text/plain'},  py:{sys:"Output ONLY working, commented Python code.",mime:'text/x-python'},
+  txt:{sys:"Output plain text only, without any Markdown symbols.",mime:'text/plain'},
+  py:{sys:"Output ONLY working, commented Python code.",mime:'text/x-python'},
   js:{sys:"Output ONLY working, commented JavaScript code.",mime:'text/javascript'}
 };
 function parseCSV(s){
