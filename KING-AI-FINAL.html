@@ -592,7 +592,7 @@ function openSettings(){hydrate($('modal'));$('modal').style.display='flex'}
 function closeSettings(){$('modal').style.display='none'}
 function clearChats(){if(!confirm("Barcha suhbatlar o'chirilsinmi?"))return;CHATS=[];saveChats();closeSettings();newChat(false);toast("Suhbatlar o'chirildi")}
 
-// ── AI backend (Pollinations, kalitsiz, bepul) ──
+// ── AI backend: xavfsiz server-side API (/api/chat) ──
 // Oddiy matn uchun text.pollinations.ai ning kalitsiz GET-so'rovi ishlatiladi
 // (bu endi ham ochiq va bepul); rasm tahlili (skaner) uchun esa /openai
 // ko'p-modalli POST yo'li sinaladi. Bepul xizmat vaqti-vaqti bilan band
@@ -711,66 +711,29 @@ async function askOnce(model,system,messages,signal){
 }
 // Modellarni birma-bir, so'rovlar orasida tanaffus bilan sinaydi (limitni urib qoldirmaslik uchun)
 // Matn so'rovi: avval oqim (stream) bilan — birinchi so'z bir zumda chiqadi; bo'lmasa oddiy yo'l
-async function askStream({system,messages,signal,onDelta}){
-  const body={model:TEXT_MODELS[0],seed:Math.floor(Math.random()*999999),private:true,stream:true,
-    messages:[...(system?[{role:'system',content:system}]:[]),...messages]};
-  let lastErr=null;
-  for(const host of['https://text.pollinations.ai/openai','https://gen.pollinations.ai/v1/chat/completions']){
+async function callKingBackend({system,messages,signal,onDelta}){
+  const tm=withTimeout(signal,75000);
+  let res;
+  try{
+    res=await fetch('/api/chat',{method:'POST',signal:tm.signal,headers:{'content-type':'application/json'},body:JSON.stringify({system:system||'',messages:messages||[]})});
+  }catch(e){
+    tm.done();
     if(signal&&signal.aborted)throw abortErr();
-    const ac=new AbortController();let firstByte=setTimeout(()=>ac.abort(),9000),overall=setTimeout(()=>ac.abort(),70000);
-    const onAbort=()=>ac.abort();if(signal)signal.addEventListener('abort',onAbort,{once:true});
-    const cleanup=()=>{clearTimeout(firstByte);clearTimeout(overall);if(signal)signal.removeEventListener('abort',onAbort)};
-    try{
-      const res=await fetch(host,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-      if(!res.ok){const er=new Error('Server xatosi ('+res.status+')');er.status=res.status;throw er}
-      const ct=res.headers.get('content-type')||'';
-      if(!res.body||ct.includes('application/json')){
-        clearTimeout(firstByte);
-        const j=await res.json();const t=(j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||'').trim();
-        if(!t)throw new Error("Bo'sh javob qaytdi");cleanup();onDelta(t);return t;
-      }
-      const rd=res.body.getReader(),dec=new TextDecoder();let buf='',full='',got=false;
-      for(;;){
-        const {done,value}=await rd.read();
-        if(!got){got=true;clearTimeout(firstByte)}
-        if(done)break;
-        buf+=dec.decode(value,{stream:true});
-        const lines=buf.split('\n');buf=lines.pop();
-        for(const ln of lines){
-          const m=/^data:\s*(.*)$/.exec(ln.trim());if(!m||m[1]==='[DONE]'||!m[1])continue;
-          try{const j=JSON.parse(m[1]);const d=j.choices&&j.choices[0]&&((j.choices[0].delta&&j.choices[0].delta.content)||(j.choices[0].message&&j.choices[0].message.content));if(d){full+=d;onDelta(full)}}catch{}
-        }
-      }
-      cleanup();
-      if(!full.trim())throw new Error("Bo'sh javob qaytdi");
-      return full.trim();
-    }catch(e){
-      cleanup();
-      if(signal&&signal.aborted)throw abortErr();
-      lastErr=e;
-    }
+    throw new Error("AI serveriga ulanib bo'lmadi. Sayt Vercel'da backend bilan joylanganini tekshiring.");
   }
-  throw lastErr||new Error('Oqim ishlamadi');
+  tm.done();
+  let data={};try{data=await res.json()}catch{}
+  if(!res.ok)throw new Error(data.error||('AI server xatosi ('+res.status+')'));
+  const answer=String(data.answer||'').trim();
+  if(!answer)throw new Error("AI bo'sh javob qaytardi");
+  if(onDelta)onDelta(answer);
+  return answer;
+}
+async function askStream({system,messages,signal,onDelta}){
+  return callKingBackend({system,messages,signal,onDelta});
 }
 async function askFree({system,messages,model,vision,signal}){
-  return askKeyless({system,messages,model,vision,signal});
-}
-async function askKeyless({system,messages,model,vision,signal}){
-  const chain=model?[model]:(vision?VISION_MODELS:TEXT_MODELS);
-  let lastErr;
-  for(const m of chain){
-    if(signal&&signal.aborted){const e=new Error('to\'xtatildi');e.name='AbortError';throw e}
-    try{return await askOnce(m,system,messages,signal)}
-    catch(e){
-      if(e.name==='AbortError')throw e;
-      lastErr=e;
-    }
-  }
-  const det=lastErr&&lastErr.message?' ['+String(lastErr.message).replace(/\s+/g,' ').slice(0,110)+']':'';
-  const tip='';
-  if(lastErr&&[401,402,403].includes(lastErr.status))throw new Error("Bepul server hozir ruxsat bermadi."+det+tip);
-  if(lastErr&&lastErr.status===429)throw new Error("Bepul server band (limit). 15–20 soniya kutib, «Qayta» ni bosing."+det+tip);
-  throw new Error("Bepul serverga ulanib bo'lmadi."+det+tip);
+  return callKingBackend({system,messages,signal});
 }
 // matnni "yozilayotgandek" ko'rsatish (haqiqiy oqim bo'lmasa ham tabiiy ko'rinadi)
 async function revealText(full,onDelta,signal){
@@ -955,13 +918,7 @@ async function send(text){
   const paint=t=>{am.text=kkFix(t);if(raf)return;raf=requestAnimationFrame(()=>{raf=0;const el=prose(),th=$('thread');if(!el){renderChat();return}const near=th.scrollHeight-th.scrollTop-th.clientHeight<140;el.innerHTML=md(am.text)+'<span class="caret"></span>';if(near)th.scrollTop=th.scrollHeight})};
   try{
     if(it){await runMedia(it,am,ABORT.signal);if(ABORT&&ABORT.signal.aborted)throw abortErr()}else if(quick){am.text=quick}else{
-      let full='';
-      try{full=await askStream({system:sysPrompt(),messages:histForApi(),signal:ABORT.signal,onDelta:paint})}
-      catch(e){if(e.name==='AbortError')throw e;full=''}
-      if(!full){
-        full=await askFree({system:sysPrompt(),messages:histForApi(),signal:ABORT.signal});
-        await revealText(full,paint,ABORT.signal);
-      }
+      let full=await askStream({system:sysPrompt(),messages:histForApi(),signal:ABORT.signal,onDelta:paint});
       full=kkFix(full);
       if(!ABORT.signal.aborted)am.text=full;
     }
