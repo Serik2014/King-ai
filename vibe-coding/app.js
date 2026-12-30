@@ -1,0 +1,13 @@
+const project={html:`<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mening saytim</title></head>
+<body><main class="card"><span class="tag">MENING LOYIHAM</span><h1>Salom, Vibe Coding! ✨</h1><p>Bu sahifani o‘zingiz xohlagandek o‘zgartiring.</p><button id="hello">Meni bos</button><p id="answer"></p></main></body></html>`,
+css:`body{margin:0;min-height:100vh;display:grid;place-items:center;background:#edf0ff;color:#202542;font-family:Arial,sans-serif}.card{width:min(520px,88%);padding:40px;border-radius:24px;background:white;box-shadow:0 18px 55px #20285b22}.tag{font-size:11px;font-weight:bold;letter-spacing:2px;color:#7658f6}h1{font-size:clamp(28px,6vw,44px)}button{border:0;border-radius:10px;padding:12px 18px;background:#7658f6;color:white;cursor:pointer}`,
+js:`document.querySelector('#hello')?.addEventListener('click',()=>{document.querySelector('#answer').textContent='Ajoyib! Loyihangiz ishlayapti 🎉'});`};
+let active='html';const editor=document.querySelector('#code');
+function load(){editor.value=project[active];document.querySelector('#filename').textContent=active==='html'?'index.html':active==='css'?'style.css':'script.js';document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.kind===active))}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{project[active]=editor.value;active=b.dataset.kind;load()}));
+function run(){project[active]=editor.value;const css=project.css.replace(/<\/style/gi,'<\\/style');const js=project.js.replace(/<\/script/gi,'<\\/script');const html=project.html.replace('</head>',`<style>${css}</style></head>`).replace('</body>',`<script>${js}</script></body>`);document.querySelector('#screen').srcdoc=html;document.querySelector('#state').textContent='Ishlayapti';document.querySelector('#message').textContent='Ko‘rinish yangilandi. HTML, CSS va JavaScript ishlaydi.'}
+document.querySelector('#run').addEventListener('click',run);
+document.querySelector('#save').addEventListener('click',()=>{project[active]=editor.value;const blob=new Blob([JSON.stringify(project,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='vibe-coding-project.json';a.click();URL.revokeObjectURL(url)});
+editor.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();editor.setRangeText('  ',editor.selectionStart,editor.selectionEnd,'end')}});
+load();run();
